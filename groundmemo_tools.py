@@ -1,13 +1,13 @@
-"""GroundMemo prediction-workflow tool for LangChain / CrewAI (and plain Python).
+"""GroundMemo prediction-workflow tool for LangChain / CrewAI / OpenAI Agents / Microsoft Agent Framework (and plain Python).
 
 Free preview first (no wallet, no API key). Paid full report is US$0.015
 via x402 — wire your own x402-capable client; this module never holds keys,
 never signs, and never sets your spending caps.
 
-Honest status (2026-12-30): GroundMemo runs 33 x402 shops / 38 MCP tools,
+Honest status (2026-12-31): GroundMemo runs 33 x402 shops / 38 MCP tools,
 USDC on six chains (Base, Solana, Polygon, Arbitrum, World, Monad) for the
-core prediction shops. External settled paid calls so far: 20 calls,
-0.072 USDC total, 10 external payers. Informational only, not advice.
+core prediction shops. External settled paid calls so far: 28 calls,
+0.139 USDC total, 10 external payers. Informational only, not advice.
 """
 from __future__ import annotations
 
@@ -85,6 +85,49 @@ try:
     CREWAI_TOOLS = [GroundMemoPredictionWorkflowTool()]
 except ImportError:
     CREWAI_TOOLS = []
+
+# --- OpenAI Agents SDK (pip install openai-agents) --------------------------
+try:
+    from agents import function_tool
+
+    @function_tool
+    def groundmemo_prediction_workflow_agents(query: str = "bitcoin") -> str:
+        """Check a prediction market before acting: odds, move,
+        liquidity/slippage, size cap. Free preview; paid full US$0.015
+        via x402. Not investment advice."""
+        return json.dumps(prediction_workflow(query))[:4000]
+
+    OPENAI_AGENTS_TOOLS = [groundmemo_prediction_workflow_agents]
+except ImportError:
+    OPENAI_AGENTS_TOOLS = []
+# Or skip the wrapper and give the agent the remote MCP server directly:
+#   from agents.mcp import MCPServerStreamableHttp
+#   server = MCPServerStreamableHttp(name="groundmemo",
+#       params={"url": BASE + "/mcp"})
+#   agent = Agent(name="checker", mcp_servers=[server])
+# Hosted variant: HostedMCPTool(tool_config={"type": "mcp",
+#   "server_label": "groundmemo", "server_url": BASE + "/mcp",
+#   "require_approval": "never"})  # public HTTPS, OpenAI calls it
+
+# --- Microsoft Agent Framework (pip install agent-framework) ----------------
+# AutoGen's successor; AutoGen itself is archived, so new code targets MAF.
+try:
+    from agent_framework import tool as maf_tool
+
+    @maf_tool
+    def groundmemo_prediction_workflow_maf(query: str = "bitcoin") -> str:
+        """Check a prediction market before acting: odds, move,
+        liquidity/slippage, size cap. Free preview; paid full US$0.015
+        via x402. Not investment advice."""
+        return json.dumps(prediction_workflow(query))[:4000]
+
+    MAF_TOOLS = [groundmemo_prediction_workflow_maf]
+except ImportError:
+    MAF_TOOLS = []
+# Or remote MCP: from agent_framework import MCPStreamableHTTPTool
+#   MCPStreamableHTTPTool(name="groundmemo", url=BASE + "/mcp")
+# Legacy AutoGen: register prediction_workflow itself as a plain function
+# tool; no AutoGen-specific wrapper is maintained (repo archived 2026-10).
 
 if __name__ == "__main__":
     result = prediction_workflow("bitcoin")
